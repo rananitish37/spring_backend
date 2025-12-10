@@ -7,6 +7,7 @@ import com.fresco.ecommerce.models.UserInfo;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.stereotype.Component;
 
 import java.util.Arrays;
 import java.util.Collection;
@@ -25,22 +26,24 @@ public class UserInfoUserDetails implements UserDetails {
     private List<GrantedAuthority> authorities;
 
     public UserInfoUserDetails(UserInfo userInfo) {
-
+        this.userInfo=userInfo;
     }
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return null;
+        return Arrays.stream(userInfo.getRoles().split(","))
+                .map(role -> new SimpleGrantedAuthority("ROLE_" + role))
+                .toList();
     }
 
     @Override
     public String getPassword() {
-        return null;
+        return userInfo.getPassword();
     }
 
     @Override
     public String getUsername() {
-        return null;
+        return userInfo.getUsername();
     }
 
     @Override

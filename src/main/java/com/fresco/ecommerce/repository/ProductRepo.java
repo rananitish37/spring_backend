@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Optional;
 
 // Import required annotations to make use of the Repository
+@Repository
 public interface ProductRepo extends JpaRepository<Product, Integer> {
 	List<Product> findByProductNameContainingIgnoreCaseOrCategoryCategoryNameContainingIgnoreCase(String productName,
 			String categoryName);

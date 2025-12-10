@@ -24,14 +24,19 @@ import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 
 // Import required Annotations and implement the  business logics
 @Configuration
-
+@EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
+    @Autowired
     private JwtAuthFilter authFilter;
 
+    @Autowired
+    private UserInfoUserDetailsService userDetailsService;
 
+    @Bean
     UserDetailsService userDetailsService() {
-        return null;
+        return userDetailsService;
     }
 
     @Bean
@@ -40,21 +45,37 @@ public class SecurityConfig {
     }
 
 
+    @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        return null;
+        http
+                .csrf(csrf -> csrf.disable())
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/api/public/**").permitAll()
+                        .requestMatchers("/api/auth/consumer/**").hasRole("CONSUMER")
+                        .requestMatchers("/api/auth/seller/**").hasRole("SELLER")
+                        .anyRequest().authenticated()
+                )
+                .sessionManagement(sess -> sess.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .addFilterBefore(authFilter, UsernamePasswordAuthenticationFilter.class);
+        return http.build();
+
     }
 
     @Bean
     PasswordEncoder passwordEncoder() { return new BCryptPasswordEncoder(); }
 
 
+    @Bean
     AuthenticationProvider authenticationProvider(){
-       return null;
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
+        provider.setUserDetailsService(userDetailsService());
+        provider.setPasswordEncoder(passwordEncoder());
+        return provider;
     }
 
     @Bean
     AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
-        return null;
+        return config.getAuthenticationManager();
     }
 
 }

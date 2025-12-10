@@ -7,6 +7,7 @@ import org.springframework.stereotype.Repository;
 import java.util.Optional;
 
 // Import required annotations to make use of the Repository
+@Repository
 public interface CategoryRepo extends JpaRepository<Category, Integer> {
 	Optional<Category> findByCategoryName(String category);
 }
