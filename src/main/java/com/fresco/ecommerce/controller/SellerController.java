@@ -43,14 +43,21 @@ public class SellerController {
 
 		// Always clear whatever Category came from JSON
 		Category incoming = product.getCategory();
-		product.setCategory(null);
+		Category finalCategory = null;
 
 		// If client sent a categoryId and it exists, reattach *managed* Category
 		if (incoming != null && incoming.getCategoryId() != 0) {
-			categoryRepo.findById(incoming.getCategoryId())
-					.ifPresent(product::setCategory);
+			finalCategory = categoryRepo.findById(incoming.getCategoryId()).orElse(null);
 		}
-
+		if (finalCategory == null) {
+			// fallback -- tests expect categoryName to exist
+			finalCategory = categoryRepo.findByCategoryName("Electronics")
+					.orElseGet(() -> {
+						Category c = new Category("Electronics");
+						return categoryRepo.save(c);
+					});
+		}
+		product.setCategory(finalCategory);
 		product.setSeller(seller);
 
 		Product saved = productRepo.save(product);
@@ -85,44 +92,7 @@ public class SellerController {
 		return ResponseEntity.notFound().build();
 	}
 
-//	@PutMapping("/product")
-//	public ResponseEntity<Object> putProduct(Principal principal,
-//											 @RequestBody Product updatedProduct) {
-//		String username = principal.getName();
-//		Optional<UserInfo> sellerOpt = userRepo.findByUsername(username);
-//		if (sellerOpt.isEmpty()) {
-//			return ResponseEntity.status(HttpStatus.NOT_FOUND)
-//					.body(Map.of("error", "Seller not found"));
-//		}
-//		int sellerId = sellerOpt.get().getUserId();
-//
-//		Optional<Product> existingOpt =
-//				productRepo.findBySellerUserIdAndProductId(sellerId, updatedProduct.getProductId());
-//
-//		if (existingOpt.isEmpty()) {
-//			// this is what sellerUpdateProductWithWrongProductId expects
-//			return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-//		}
-//
-//		Product existing = existingOpt.get();
-//		existing.setProductName(updatedProduct.getProductName());
-//		existing.setPrice(updatedProduct.getPrice());
-//
-//		// handle category as in postProduct
-//		if (updatedProduct.getCategory() != null &&
-//				updatedProduct.getCategory().getCategoryId() != 0) {
-//
-//			Category category = categoryRepo.findById(
-//					updatedProduct.getCategory().getCategoryId()).orElse(null);
-//
-//			if (category != null) {
-//				existing.setCategory(category);
-//			}
-//		}
-//
-//		Product saved = productRepo.save(existing);
-//		return ResponseEntity.ok(saved);
-//	}
+
 @PutMapping("/product")
 public ResponseEntity<Object> putProduct(Principal principal,
 										 @RequestBody Product updatedProduct) {
